@@ -1,0 +1,6 @@
+out/
+test-out/
+.idea/workspace.xml
+.DS_Store
+*.docx
+*.pdf

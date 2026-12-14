@@ -1,0 +1,60 @@
+// Flow chart of the main algorithm: place order -> validate -> bill -> invoice (K2636480)
+digraph FreshMartFlow {
+  graph [fontname="Arial", fontsize=12, nodesep=0.35, ranksep=0.32, label="Flow chart: placing a FreshMart delivery order (order validation, bill calculation and invoice) - K2636480", labelloc=t];
+  node  [fontname="Arial", fontsize=11, style=filled, fillcolor=white, width=2.6];
+  edge  [fontname="Arial", fontsize=10];
+
+  start   [shape=ellipse, label="Start"];
+  input   [shape=parallelogram, label="Input: customer, selected products\nand quantities, delivery date, time slot"];
+  signed  [shape=diamond, label="Customer\nsigned in?"];
+  empty   [shape=diamond, label="At least one\nproduct?"];
+  loopP   [shape=box, label="Take next selected product"];
+  instock [shape=diamond, label="Stock status\n= In Stock?"];
+  qty     [shape=diamond, label="Quantity <=\nstock quantity?"];
+  more    [shape=diamond, label="More\nproducts?"];
+  date    [shape=diamond, label="Delivery date\nafter today?"];
+  slot    [shape=diamond, label="Time slot\nselected?"];
+  minval  [shape=diamond, label="Product total >= highest\nminimum order value?"];
+  create  [shape=box, label="Builder creates Order\nwith status = Placed"];
+  stock   [shape=box, label="Reduce stock of each product"];
+  s1      [shape=box, label="1. Product total =\nsum(Unit Price x Quantity)"];
+  disc    [shape=diamond, label="Product total\n> LKR 10,000?"];
+  s2a     [shape=box, label="2. Discount = sum of category total\nx category discount rate"];
+  s2b     [shape=box, label="2. Discount = 0"];
+  s3      [shape=box, label="3. Add delivery fee\n(highest fee of the categories)"];
+  s4      [shape=box, label="4. Add tax = sum of discounted\ncategory total x category tax rate"];
+  s5      [shape=box, label="5. Final payable = total - discount\n+ delivery fee + tax"];
+  notify  [shape=box, label="Notify customer: order placed\n(Observer)"];
+  invoice [shape=parallelogram, label="Output: invoice (customer, products,\nproduct total, discount, delivery fee,\ntax, final payable amount)"];
+  err     [shape=parallelogram, label="Output: error message\n(order is not created)"];
+  end     [shape=ellipse, label="End"];
+
+  start -> input -> signed;
+  signed -> empty [label="Yes"];
+  empty -> loopP [label="Yes"];
+  loopP -> instock;
+  instock -> qty [label="Yes"];
+  qty -> more [label="Yes"];
+  more -> loopP [label="Yes"];
+  more -> date [label="No"];
+  date -> slot [label="Yes"];
+  slot -> minval [label="Yes"];
+  minval -> create [label="Yes"];
+  create -> stock -> s1 -> disc;
+  disc -> s2a [label="Yes"];
+  disc -> s2b [label="No"];
+  s2a -> s3;
+  s2b -> s3;
+  s3 -> s4 -> s5 -> notify -> invoice -> end;
+
+  signed -> err [label="No"];
+  empty  -> err [label="No"];
+  instock -> err [label="No"];
+  qty -> err [label="No"];
+  date -> err [label="No (same-day/past)"];
+  slot -> err [label="No"];
+  minval -> err [label="No"];
+  err -> end;
+
+  {rank=same; s2a; s2b}
+}

@@ -1,0 +1,260 @@
+@startuml
+' FreshMart Grocery Delivery System - class diagram (K2636480)
+' Getters/setters, method parameters and the Swing GUI classes are left out to keep it readable.
+
+title Class Diagram for FreshMart Grocery Delivery System (K2636480)
+
+skinparam monochrome true
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam classFontStyle bold
+skinparam nodesep 45
+skinparam ranksep 55
+skinparam packageStyle rectangle
+hide circle
+hide empty members
+
+package "Services" {
+  class K2636480_FreshMartSystem {
+    - administrators : List<K2636480_Administrator>
+    + adminLogin() : K2636480_Administrator
+    + loadSampleData() : void
+  }
+  class K2636480_InventoryManager {
+    - products : LinkedHashMap<String, K2636480_Product>
+    + addProduct() : K2636480_Product
+    + updateProduct() : void
+    + removeProduct() : void
+    + updateStockQuantity() : void
+    + updateStockStatus() : void
+    + getProductsByCategory() : List<K2636480_Product>
+    + search() : List<K2636480_Product>
+  }
+  class K2636480_CustomerManager {
+    - customersByNic : HashMap<String, K2636480_Customer>
+    + register() : K2636480_Customer
+    + signIn() : K2636480_Customer
+    + updateDetails() : void
+    + changePassword() : void
+  }
+  class K2636480_OrderManager {
+    - orders : LinkedHashMap<String, K2636480_Order>
+    - nextOrderNumber : int
+    + placeOrder() : K2636480_Order
+    + cancelOrder() : void
+    + moveToNextStatus() : void
+    + getAllOrders() : List<K2636480_Order>
+  }
+  class K2636480_BillingService {
+    + generateInvoice() : K2636480_Invoice
+  }
+}
+
+package "Model" {
+  abstract class K2636480_Person {
+    - fullName : String
+    - email : String
+    - contactNumber : String
+    + {abstract} getRole() : String
+  }
+  class K2636480_Customer {
+    - nic : String
+    - deliveryAddress : String
+    - password : String
+    - orderHistory : List<K2636480_Order>
+    - notifications : List<String>
+    + update() : void
+    + getRole() : String
+  }
+  class K2636480_Administrator {
+    - username : String
+    - password : String
+    + checkLogin() : boolean
+    + getRole() : String
+  }
+  class K2636480_Product {
+    - productId : String
+    - name : String
+    - category : String
+    - unitPrice : double
+    - stockQuantity : int
+    - stockStatus : K2636480_StockStatus
+    + isInStock() : boolean
+  }
+  enum K2636480_StockStatus {
+    IN_STOCK
+    LOW_STOCK
+    OUT_OF_STOCK
+    + fromQuantity() : K2636480_StockStatus
+  }
+  enum K2636480_TimeSlot {
+    MORNING
+    AFTERNOON
+    EVENING
+  }
+  class K2636480_Order {
+    - orderId : String
+    - deliveryDate : LocalDate
+    - placedAt : LocalDateTime
+    - observers : List<K2636480_OrderObserver>
+    + addObserver() : void
+    + removeObserver() : void
+    + notifyObservers() : void
+    + moveToNextStatus() : void
+    + cancel() : void
+    + changeState() : void
+    + getCategoryTotals() : Map<String, Double>
+    + getProductTotal() : double
+  }
+  class K2636480_OrderItem {
+    - productName : String
+    - category : String
+    - unitPrice : double
+    - quantity : int
+    + getLineTotal() : double
+  }
+  class K2636480_Invoice {
+    - invoiceNumber : String
+    - productTotal : double
+    - discount : double
+    - deliveryFee : double
+    - tax : double
+    + getFinalAmount() : double
+    + toText() : String
+  }
+}
+
+package "Builder pattern" {
+  class K2636480_OrderBuilder {
+    - selectedProducts : LinkedHashMap<K2636480_Product, Integer>
+    - deliveryDate : LocalDate
+    - today : LocalDate
+    + orderId() : K2636480_OrderBuilder
+    + customer() : K2636480_OrderBuilder
+    + addProduct() : K2636480_OrderBuilder
+    + deliveryDate() : K2636480_OrderBuilder
+    + timeSlot() : K2636480_OrderBuilder
+    + initialState() : K2636480_OrderBuilder
+    + build() : K2636480_Order
+    - checkMinimumOrderValue() : void
+  }
+}
+
+package "Observer pattern" {
+  interface K2636480_OrderObserver {
+    + update() : void
+  }
+}
+
+package "State pattern" {
+  interface K2636480_OrderState {
+    + getName() : String
+    + next() : void
+    + cancel() : void
+    + canCancel() : boolean
+  }
+  class K2636480_PlacedState
+  class K2636480_OutForDeliveryState
+  class K2636480_DeliveredState
+  class K2636480_CancelledState
+}
+
+package "Strategy pattern" {
+  interface K2636480_PricingStrategy {
+    + getCategoryName() : String
+    + getDeliveryFee() : double
+    + getMinimumOrderValue() : double
+    + getDiscountRate() : double
+    + getTaxRate() : double
+    + calculateDiscount() : double
+    + calculateTax() : double
+  }
+  class K2636480_VegetablesPricingStrategy
+  class K2636480_FruitsPricingStrategy
+  class K2636480_DairyPricingStrategy
+  class K2636480_HouseholdEssentialsPricingStrategy
+  class K2636480_PricingStrategyRegistry {
+    - strategies : LinkedHashMap<String, K2636480_PricingStrategy>
+    + register() : void
+    + getStrategy() : K2636480_PricingStrategy
+    + getCategoryNames() : List<String>
+  }
+}
+
+package "Decorator pattern" {
+  interface K2636480_Bill {
+    + getTotal() : double
+    + getLines() : List<K2636480_BillLine>
+  }
+  class K2636480_BillLine <<record>> {
+    - label : String
+    - amount : double
+  }
+  class K2636480_ProductTotalBill {
+    - productTotal : double
+  }
+  abstract class K2636480_BillDecorator {
+    # wrappedBill : K2636480_Bill
+    + {abstract} getAdjustment() : double
+    + getTotal() : double
+  }
+  class K2636480_DiscountDecorator {
+    + isEligible() : boolean
+  }
+  class K2636480_DeliveryFeeDecorator
+  class K2636480_TaxDecorator {
+    - discountApplied : boolean
+  }
+}
+
+' ---- services ----
+K2636480_FreshMartSystem *-- "1" K2636480_InventoryManager
+K2636480_FreshMartSystem *-- "1" K2636480_CustomerManager
+K2636480_FreshMartSystem *-- "1" K2636480_OrderManager
+K2636480_FreshMartSystem *-- "1" K2636480_PricingStrategyRegistry
+K2636480_FreshMartSystem o-- "1..*" K2636480_Administrator
+K2636480_InventoryManager o-- "0..*" K2636480_Product
+K2636480_CustomerManager o-- "0..*" K2636480_Customer
+K2636480_OrderManager o-- "0..*" K2636480_Order
+K2636480_OrderManager --> K2636480_BillingService
+K2636480_OrderManager ..> K2636480_OrderBuilder : uses
+
+' ---- model ----
+K2636480_Person <|-- K2636480_Customer
+K2636480_Person <|-- K2636480_Administrator
+K2636480_Customer "1" -- "0..*" K2636480_Order : places >
+K2636480_Order *-- "1..*" K2636480_OrderItem
+K2636480_OrderItem "0..*" --> "1" K2636480_Product
+K2636480_Order --> "1" K2636480_TimeSlot
+K2636480_Order "1" -- "0..1" K2636480_Invoice
+K2636480_Product --> "1" K2636480_StockStatus
+
+' ---- patterns ----
+K2636480_OrderBuilder ..> K2636480_Order : creates
+K2636480_OrderBuilder --> K2636480_PricingStrategyRegistry
+K2636480_OrderObserver <|.. K2636480_Customer
+K2636480_Order o-- "0..*" K2636480_OrderObserver : notifies >
+K2636480_Order --> "1" K2636480_OrderState : current state
+K2636480_OrderState <|.. K2636480_PlacedState
+K2636480_OrderState <|.. K2636480_OutForDeliveryState
+K2636480_OrderState <|.. K2636480_DeliveredState
+K2636480_OrderState <|.. K2636480_CancelledState
+K2636480_PricingStrategy <|.. K2636480_VegetablesPricingStrategy
+K2636480_PricingStrategy <|.. K2636480_FruitsPricingStrategy
+K2636480_PricingStrategy <|.. K2636480_DairyPricingStrategy
+K2636480_PricingStrategy <|.. K2636480_HouseholdEssentialsPricingStrategy
+K2636480_PricingStrategyRegistry o-- "1..*" K2636480_PricingStrategy
+K2636480_Bill <|.. K2636480_ProductTotalBill
+K2636480_Bill <|.. K2636480_BillDecorator
+K2636480_BillDecorator o-- "1" K2636480_Bill : wraps
+K2636480_BillDecorator <|-- K2636480_DiscountDecorator
+K2636480_BillDecorator <|-- K2636480_DeliveryFeeDecorator
+K2636480_BillDecorator <|-- K2636480_TaxDecorator
+K2636480_Bill ..> K2636480_BillLine
+K2636480_BillingService ..> K2636480_Bill : builds
+K2636480_BillingService --> K2636480_PricingStrategyRegistry
+K2636480_Invoice --> "1" K2636480_Bill
+@enduml

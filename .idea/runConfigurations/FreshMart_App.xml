@@ -1,0 +1,9 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="FreshMart App" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="freshmart.Main" />
+    <module name="FreshMart-CW2" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>
